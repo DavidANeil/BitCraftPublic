@@ -77,6 +77,7 @@ public partial class PlayerActionController : MonoBehaviour
     private float _primaryPressedTimestamp;
     private FloatHexTile? _lastPrimaryTarget;
     private Vector2 _lockedCursorPosition;
+    private bool _cameraPanCapturedCursor;
     private const float PrimaryHoldTime = 0.3f;
 
     // If the interval between MouseDown and MouseUp is < ClickGracePeriod
@@ -348,26 +349,27 @@ public partial class PlayerActionController : MonoBehaviour
 
     private void CameraPan_OnStarted(InputAction.CallbackContext context)
     {
-        MouseHover.Shared.Disable();
-        Cursor.visible = false;
-        // Cursor.lockState = CursorLockMode.Confined;
-
-        if (Mouse.current != null)
+        if (GameInitializer.Shared?.IsLoading == true || Mouse.current == null)
         {
-            _lockedCursorPosition = Mouse.current.position.ReadValue();
+            return;
         }
+
+        _cameraPanCapturedCursor = true;
+        _lockedCursorPosition = Mouse.current.position.ReadValue();
+        if (MouseHover.Shared != null) MouseHover.Shared.Disable();
+        Cursor.visible = false;
     }
 
     private void CameraPan_OnCanceled(InputAction.CallbackContext context)
     {
-        MouseHover.Shared.Enable();
-        Cursor.visible = true;
-        // Cursor.lockState = CursorLockMode.None;
+        if (!_cameraPanCapturedCursor) return;
 
-        if (Mouse.current != null)
-        {
-            Mouse.current.WarpCursorPosition(_lockedCursorPosition);
-        }
+        _cameraPanCapturedCursor = false;
+        Cursor.visible = true;
+        if (GameInitializer.Shared?.IsLoading == true) return;
+
+        if (MouseHover.Shared != null) MouseHover.Shared.Enable();
+        Mouse.current?.WarpCursorPosition(_lockedCursorPosition);
     }
 
     #endregion

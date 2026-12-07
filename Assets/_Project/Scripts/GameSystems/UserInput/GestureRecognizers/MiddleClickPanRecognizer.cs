@@ -20,6 +20,12 @@ public class MiddleClickPanRecognizer
     const float CLICK_MAX_DURATION = 0.3f;
     const float CLICK_MAX_DISTANCE_SQR = 10 * 10;
 
+    public void Reset()
+    {
+        Panning = false;
+        Velocity = Vector2.zero;
+    }
+
     public bool Handle()
     {
 
@@ -35,7 +41,7 @@ public class MiddleClickPanRecognizer
                 //         OnSingleClick?.Invoke();
                 //     }
                 // }
-                Panning = false;
+                Reset();
             }
             return false;
         }

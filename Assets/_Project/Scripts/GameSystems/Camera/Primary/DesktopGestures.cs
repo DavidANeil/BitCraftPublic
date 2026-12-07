@@ -1,7 +1,7 @@
 ﻿using BitCraft.UI;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.Controls;
 
 namespace BitCraft
 {
@@ -12,6 +12,7 @@ namespace BitCraft
         private MiddleClickPanRecognizer PanRecognizer { get; } = new MiddleClickPanRecognizer();
 
         private Vector2 _cameraInput;
+        private bool _loading;
 
         void Awake()
         {
@@ -20,7 +21,9 @@ namespace BitCraft
 
         protected void OnEnable()
         {
+            _loading = GameInitializer.Shared?.IsLoading == true;
             GameInputManager.Shared.Register(HandleInput);
+            GameInitializer.onLoadingProgress += OnLoadingProgress;
 
             PanRecognizer.OnRecognized += HandlePanGesture;
             PanRecognizer.OnSingleClick += OnCameraReset;
@@ -35,10 +38,44 @@ namespace BitCraft
 
             PanRecognizer.OnRecognized -= HandlePanGesture;
             PanRecognizer.OnSingleClick -= OnCameraReset;
+            GameInitializer.onLoadingProgress -= OnLoadingProgress;
+            ResetPan();
+        }
+
+        private void OnLoadingProgress(float progress, string _)
+        {
+            var loading = progress < 1f;
+            if (_loading == loading) return;
+
+            _loading = loading;
+            ResetPan();
+        }
+
+        private void Update()
+        {
+            if (HotkeysActions.Controls == null) return;
+
+            // UI capture can skip HandleInput, so check for a stale mouse press here.
+            var pan = HotkeysActions.BasicControls.CameraPan;
+            if (pan.IsPressed() && pan.activeControl is ButtonControl button && button.device is Mouse && !button.isPressed)
+            {
+                ResetPan();
+            }
+        }
+
+        private void ResetPan()
+        {
+            PanRecognizer.Reset();
+            if (HotkeysActions.Controls != null)
+            {
+                HotkeysActions.BasicControls.CameraPan.Reset();
+            }
         }
 
         public bool HandleInput()
         {
+            if (_loading) return false;
+
             float zoomDelta = 0f;
             if (!RishInput.HasKeyboardFocus)
             {
